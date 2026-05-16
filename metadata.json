@@ -1,0 +1,6 @@
+{
+  "name": "FluentFlow AI",
+  "description": "A bilingual (CN/EN) mobile-first English learning platform with real-time translation, context archiving, and scene-based AI roleplay.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["Bilingual UI", "AI Translation", "Mobile-First Design", "Practice Arena"]
+}

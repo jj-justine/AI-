@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "conversation": {
+      "title": "Conversation",
+      "description": "A collection of translation or chat exchanges",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "scene": { "type": "string", "description": "AI identified scene like 'shopping', 'business'" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "role": { "type": "string", "enum": ["user", "ai"] },
+              "originalText": { "type": "string" },
+              "translatedText": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "required": ["userId", "startTime"]
+    },
+    "studyPack": {
+      "title": "Study Pack",
+      "description": "Archived conversation snippets for review",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "scene": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "keywords": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "conversationId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User documents"
+    },
+    "/conversations/{conversationId}": {
+      "schema": "conversation",
+      "description": "Individual conversation history"
+    },
+    "/studyPacks/{packId}": {
+      "schema": "studyPack",
+      "description": "Aggregated study materials"
+    }
+  }
+}

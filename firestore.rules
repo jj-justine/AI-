@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'createdAt'])
+        && incoming().keys().size() <= 10;
+      allow update: if isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'preferences']);
+    }
+
+    // Conversations collection
+    match /conversations/{conversationId} {
+      function isValidConversation(data) {
+        return data.userId == request.auth.uid
+          && data.startTime is timestamp
+          && data.messages is list
+          && (data.messages.size() == 0 || (
+              data.messages[0].originalText is string 
+              && data.messages[0].originalText.size() <= 5000
+          ));
+      }
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidConversation(incoming())
+        && incoming().startTime == request.time;
+        
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && isValidConversation(incoming())
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'endTime', 'scene']);
+    }
+
+    // Study Packs collection
+    match /studyPacks/{packId} {
+      function isValidStudyPack(data) {
+        return data.userId == request.auth.uid
+          && data.title is string && data.title.size() <= 100
+          && data.conversationId is string
+          && data.createdAt is timestamp;
+      }
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidStudyPack(incoming())
+        && incoming().createdAt == request.time;
+        
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && isValidStudyPack(incoming())
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scene', 'keywords']);
+        
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
